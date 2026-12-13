@@ -64,18 +64,19 @@ textarea{min-height:110px;resize:vertical}
 .notes{white-space:pre-wrap;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0}
 .muted{color:var(--mute);font-size:14px}
 .sec{margin-top:18px}
-.cmp{position:relative;border-radius:16px;overflow:hidden;background:var(--glass2);border:1px solid var(--line);aspect-ratio:16/10;max-height:78vh;width:100%}
-.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp{position:relative;border-radius:16px;overflow:hidden;background:#15120e;border:1px solid var(--line);aspect-ratio:var(--r,4/3);width:100%;max-width:min(100%,calc(78vh * var(--r,1.333)));margin:0 auto}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .cmp .bf{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
 .cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.4);pointer-events:none}
 .tag{position:absolute;top:10px;padding:4px 10px;border-radius:999px;background:rgba(20,16,10,.6);color:#fff;font-size:13px;font-weight:600}
 .tl{left:10px}.tr{right:10px}
 .cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 @media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
 .side{display:flex;flex-direction:column;gap:8px}
 .big{position:relative;border-radius:16px;overflow:hidden;background:var(--glass2);border:1px dashed var(--line);aspect-ratio:4/3;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:0}
-.big img{width:100%;height:100%;object-fit:cover;display:block}
+.big.has{aspect-ratio:auto;border-style:solid;background:#15120e}
+.big.has img{width:100%;height:auto;max-height:78vh;object-fit:contain;display:block}
 .big button:not(.del){all:unset;cursor:zoom-in;position:absolute;inset:0}
 .thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .th{position:relative;flex:none;width:64px;height:48px;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;min-height:0;background:var(--glass2)}
@@ -169,7 +170,7 @@ const norm=d=>{const o={status:ST[d?.status]?d.status:'none',notes:str(d?.notes)
  return o};
 const url=id=>'/_blob/'+encodeURIComponent(id);
 
-let data={},sel=null,canEdit=false,db=null,assets=null,loaded=false,cmp={},split={};
+let data={},sel=null,canEdit=false,db=null,assets=null,loaded=false,cmp={},split={},ratio={};
 
 /* ---------- plan ---------- */
 const svg=$('#plan');
@@ -206,12 +207,12 @@ function overview(){
 }
 function setHTML(s,i,n,name){
  const slot=k=>{const v=s[k],L=k==='before'?'Before':'After';
-  if(v)return `<div class="big"><img src="${url(v)}" alt="${L}: ${esc(s.title||name)}"><button type="button" data-zoom="${k}" data-set="${s.id}" aria-label="Enlarge ${L.toLowerCase()} photo"></button><span class="tag tl">${L}</span>${canEdit?`<button class="del" type="button" data-del="${k}" data-set="${s.id}">Remove</button>`:''}</div>`;
+  if(v)return `<div class="big has"><img src="${url(v)}" alt="${L}: ${esc(s.title||name)}"><button type="button" data-zoom="${k}" data-set="${s.id}" aria-label="Enlarge ${L.toLowerCase()} photo"></button><span class="tag tl">${L}</span>${canEdit?`<button class="del" type="button" data-del="${k}" data-set="${s.id}">Remove</button>`:''}</div>`;
   return canEdit&&assets?`<label class="big up">Upload ${L.toLowerCase()} photo<input type="file" accept="image/*" class="hide" data-up="${k}" data-set="${s.id}"></label>`:`<div class="big">No ${L.toLowerCase()} photo yet</div>`};
  const both=s.before&&s.after,x=cmp[s.id]??50,slide=both&&!split[s.id];
  return `<article class="set">
   <div class="sh">${canEdit?`<input type="text" data-title="${s.id}" value="${esc(s.title)}" placeholder="Optional label, e.g. Window wall" aria-label="Name of set ${i+1}">`:`<h3>${esc(s.title||'View '+(i+1))}</h3>`}<span class="muted" style="flex:none">${i+1} of ${n}</span></div>
-  ${slide?`<div class="cmp" style="--x:${x}%"><img src="${url(s.after)}" alt="After"><img class="bf" src="${url(s.before)}" alt="Before"><span class="bar"></span><span class="tag tl">Before</span><span class="tag tr">After</span><input type="range" min="0" max="100" value="${x}" data-cx="${s.id}" aria-label="Drag to compare before and after"></div>`
+  ${slide?`<div class="cmp" style="--x:${x}%${ratio[s.before]?`;--r:${ratio[s.before]}`:''}"><img src="${url(s.after)}" alt="After"><img class="bf" src="${url(s.before)}" alt="Before"><span class="bar"></span><span class="tag tl">Before</span><span class="tag tr">After</span><input type="range" min="0" max="100" value="${x}" data-cx="${s.id}" aria-label="Drag to compare before and after"></div>`
    :`<div class="two">${slot('before')}${slot('after')}</div>`}
   <div class="row">${both?`<button class="chip" type="button" data-split="${s.id}">${slide?'Side by side':'Compare slider'}</button>`:''}${slide?`<button class="chip" type="button" data-zoom="before" data-set="${s.id}">Enlarge before</button><button class="chip" type="button" data-zoom="after" data-set="${s.id}">Enlarge after</button>`:''}${canEdit?`<button class="chip ghost" type="button" data-rmset="${s.id}" style="margin-left:auto">Delete set</button>`:''}</div>
  </article>`;
@@ -247,11 +248,11 @@ function save(id,mut){
  q=q.then(()=>db.doc('rooms/'+id).set(norm(data[id]))).then(()=>msg('Saved')).catch(e=>msg('Could not save: '+(e?.message||e),true));
 }
 async function shrink(file){
- try{const bm=await createImageBitmap(file);const s=Math.min(1,2000/Math.max(bm.width,bm.height));
-  if(s===1&&file.size<2.5e6)return file;
+ try{const bm=await createImageBitmap(file);const s=Math.min(1,2800/Math.max(bm.width,bm.height));
+  if(s===1&&file.size<6e6)return file;
   const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);
   c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-  return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85));
+  return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.92));
  }catch{return file}
 }
 const findSet=(d,sid)=>d.sets.find(s=>s.id===sid);
@@ -296,6 +297,9 @@ P.addEventListener('input',e=>{
  if(t.id==='nt')later(id+':notes',()=>save(id,d=>d.notes=t.value.slice(0,10000)));
  if(t.dataset.title){const sid=t.dataset.title;later(sid+':t',()=>save(id,d=>{const s=findSet(d,sid);if(s)s.title=t.value.slice(0,120)}))}
 });
+P.addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG'||!im.classList.contains('bf')||!im.naturalWidth)return;
+ const r=+(im.naturalWidth/im.naturalHeight).toFixed(4),k=im.getAttribute('src');ratio[k.replace(/^\/_blob\//,'')]=r;try{ratio[decodeURIComponent(k.replace(/^\/_blob\//,''))]=r}catch{}
+ im.closest('.cmp').style.setProperty('--r',r)},true);
 $('#lbx').addEventListener('click',()=>$('#lb').close());
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')$('#lb').close()});
 
