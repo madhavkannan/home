@@ -300,6 +300,8 @@ P.addEventListener('input',e=>{
 P.addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG'||!im.classList.contains('bf')||!im.naturalWidth)return;
  const r=+(im.naturalWidth/im.naturalHeight).toFixed(4),k=im.getAttribute('src');ratio[k.replace(/^\/_blob\//,'')]=r;try{ratio[decodeURIComponent(k.replace(/^\/_blob\//,''))]=r}catch{}
  im.closest('.cmp').style.setProperty('--r',r)},true);
+P.addEventListener('submit',e=>{e.preventDefault();if(!canEdit||!sel)return;const i=$('#newt'),v=i?.value.trim();if(!v)return;
+ save(sel,d=>d.tasks.push({t:v.slice(0,300),done:false}));renderPanel();$('#newt')?.focus()});
 $('#lbx').addEventListener('click',()=>$('#lb').close());
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')$('#lb').close()});
 
