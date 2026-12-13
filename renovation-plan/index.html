@@ -118,7 +118,8 @@ dialog button{position:fixed;top:12px;right:12px}
  </div>
  <span class="badge" id="mode">Loading…</span>
 </header>
-<p id="signin" class="card hide" style="margin:0 0 16px;padding:12px 16px;border-color:var(--plan)">Photos, tasks and notes are only shown to people signed in to Claude. Sign in at claude.ai, then open this link again.</p>
+<p id="signin" class="card hide" style="margin:0 0 16px;padding:12px 16px;border-color:var(--plan)"></p>
+<script type="application/json" id="frozen">{"taken":"13 Dec 2026","rooms":{"dining":{"notes":"","sets":[{"after":"fb9a3ecd2c939ce1c3f2d337edca1e58","before":"243abb403279619d001e4f22cdacf825","id":"smxmcjaz3w8xx","title":""},{"after":null,"before":null,"id":"smxmcm4haukrq","title":""}],"status":"none","tasks":[{"done":false,"t":"Replacement of top cabinet"},{"done":false,"t":"Removal of excess circular cabinetry build"},{"done":false,"t":"New dry kitchen island"}]},"foyer":{"notes":"","sets":[{"after":"737c04359494991c0bf3dd3d320d0d3e","before":"144cb060f80d400fe563ce4882a55789","id":"smxmbsaec2xdz","title":""}],"status":"none","tasks":[{"done":false,"t":"Remove cupboards on the right"},{"done":false,"t":"Remove circular build on the left"}]},"living":{"notes":"","sets":[{"after":"8f8561cd2a809c9c8694adb11e8b6123","before":"4f6c813f4eef0b67c2f2017d8d78cb82","id":"smxmc3b9j651c","title":""}],"status":"none","tasks":[{"done":false,"t":"Remove false ceiling"},{"done":false,"t":"Remove excess wall buildout on the corners of living room"}]},"yard":{"notes":"","sets":[{"after":"b308cb46ac80261e6ea7b7515bff1a68","before":"a018f24b129ba7826811341aa252c3c4","id":"smxmcg4w42f81","title":""}],"status":"none","tasks":[{"done":false,"t":"Cupboard for storing supplies"}]}}}</script>
 
 <div class="grid">
  <section class="card" aria-label="Floor plan">
@@ -316,7 +317,12 @@ go(location.hash.slice(1)||null);
  db=d;assets=a;
  canEdit=!!(u&&(await u.canEdit().catch(()=>false)));
  $('#mode').innerHTML=canEdit?'<b>●</b> You can edit':'View only';
- if(!db){$('#mode').textContent='Sign in to see photos';$('#signin').classList.remove('hide');loaded=true;renderPanel();return}
+ if(!db){let f=null;try{f=JSON.parse($('#frozen').textContent)}catch{}
+  const sg=$('#signin');sg.classList.remove('hide');
+  if(f&&f.rooms){const nd={};for(const k in f.rooms)if(ROOMS.some(r=>r.id===k))nd[k]=norm(f.rooms[k]);data=nd;canEdit=false;
+   $('#mode').textContent='Saved copy · '+String(f.taken||'');sg.textContent='You are seeing a saved copy from '+String(f.taken||'earlier')+'. Sign in to Claude to see the latest photos and notes.';}
+  else{$('#mode').textContent='Sign in to see photos';sg.textContent='Photos, tasks and notes are only shown to people signed in to Claude. Sign in at claude.ai, then open this link again.'}
+  loaded=true;drawPlan();renderPanel();return}
  const timer=setTimeout(()=>{if(!loaded)msg('Still loading saved rooms…')},10000);
  db.collection('rooms').onSnapshot(s=>{
   clearTimeout(timer);loaded=true;const nd={};s.docs.forEach(x=>{nd[x.id]=norm(x.data())});data=nd;drawPlan();
