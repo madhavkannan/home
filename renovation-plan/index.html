@@ -76,6 +76,7 @@ textarea{min-height:110px;resize:vertical}
 .side{display:flex;flex-direction:column;gap:8px}
 .big{position:relative;border-radius:16px;overflow:hidden;background:var(--glass2);border:1px dashed var(--line);aspect-ratio:4/3;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:0}
 .big.has{aspect-ratio:auto;border-style:solid;background:#15120e}
+.big.has img.bad,.cmp img.bad{visibility:hidden}
 .big.has img{width:100%;height:auto;max-height:78vh;object-fit:contain;display:block}
 .big button:not(.del){all:unset;cursor:zoom-in;position:absolute;inset:0}
 .thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -117,6 +118,7 @@ dialog button{position:fixed;top:12px;right:12px}
  </div>
  <span class="badge" id="mode">Loading…</span>
 </header>
+<p id="signin" class="card hide" style="margin:0 0 16px;padding:12px 16px;border-color:var(--plan)">Photos, tasks and notes are only shown to people signed in to Claude. Sign in at claude.ai, then open this link again.</p>
 
 <div class="grid">
  <section class="card" aria-label="Floor plan">
@@ -297,6 +299,7 @@ P.addEventListener('input',e=>{
  if(t.id==='nt')later(id+':notes',()=>save(id,d=>d.notes=t.value.slice(0,10000)));
  if(t.dataset.title){const sid=t.dataset.title;later(sid+':t',()=>save(id,d=>{const s=findSet(d,sid);if(s)s.title=t.value.slice(0,120)}))}
 });
+P.addEventListener('error',e=>{const im=e.target;if(im.tagName==='IMG'){im.classList.add('bad');const h=im.closest('.big,.cmp');if(h&&!h.querySelector('.ph-err')){const t=document.createElement('span');t.className='ph-err';t.textContent='This photo could not be loaded.';t.style.cssText='position:absolute;inset:0;display:grid;place-items:center;color:#f1ebe0;font-size:14px;padding:12px;text-align:center';h.appendChild(t)}}},true);
 P.addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG'||!im.classList.contains('bf')||!im.naturalWidth)return;
  const r=+(im.naturalWidth/im.naturalHeight).toFixed(4),k=im.getAttribute('src');ratio[k.replace(/^\/_blob\//,'')]=r;try{ratio[decodeURIComponent(k.replace(/^\/_blob\//,''))]=r}catch{}
  im.closest('.cmp').style.setProperty('--r',r)},true);
@@ -313,7 +316,7 @@ go(location.hash.slice(1)||null);
  db=d;assets=a;
  canEdit=!!(u&&(await u.canEdit().catch(()=>false)));
  $('#mode').innerHTML=canEdit?'<b>●</b> You can edit':'View only';
- if(!db){$('#mode').textContent='Saved rooms unavailable here';loaded=true;renderPanel();return}
+ if(!db){$('#mode').textContent='Sign in to see photos';$('#signin').classList.remove('hide');loaded=true;renderPanel();return}
  const timer=setTimeout(()=>{if(!loaded)msg('Still loading saved rooms…')},10000);
  db.collection('rooms').onSnapshot(s=>{
   clearTimeout(timer);loaded=true;const nd={};s.docs.forEach(x=>{nd[x.id]=norm(x.data())});data=nd;drawPlan();
