@@ -29,11 +29,12 @@ h3{font-size:15px;margin:0 0 8px;font-weight:600}
 .sub{color:var(--mute);margin:6px 0 0;font-size:15px}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:13px;color:var(--mute);backdrop-filter:blur(14px)}
 .badge b{color:var(--acc)}
-.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grid{display:flex;flex-direction:column;gap:18px}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(60,40,10,.08)}
-@media(min-width:901px){#panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
-svg#plan{width:100%;height:auto;display:block;touch-action:manipulation}
+#panel{padding:20px;scroll-margin-top:12px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:6px}
+.meta .sec{margin-top:0}
+svg#plan{width:100%;max-height:68vh;height:auto;display:block;margin:0 auto;touch-action:manipulation}
 .rm rect{fill:var(--room);stroke:var(--wall);stroke-width:3;transition:fill .15s}
 .rm{cursor:pointer;outline:none}
 .rm:hover rect,.rm:focus-visible rect{fill:light-dark(rgba(47,93,58,.12),rgba(127,184,139,.18))}
@@ -63,7 +64,7 @@ textarea{min-height:110px;resize:vertical}
 .notes{white-space:pre-wrap;background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0}
 .muted{color:var(--mute);font-size:14px}
 .sec{margin-top:18px}
-.cmp{position:relative;border-radius:16px;overflow:hidden;background:var(--glass2);border:1px solid var(--line);aspect-ratio:4/3}
+.cmp{position:relative;border-radius:16px;overflow:hidden;background:var(--glass2);border:1px solid var(--line);aspect-ratio:16/10;max-height:78vh;width:100%}
 .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cmp .bf{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
 .cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.4);pointer-events:none}
@@ -111,7 +112,7 @@ dialog button{position:fixed;top:12px;right:12px}
 <header>
  <div>
   <h1>Renovation floor plan</h1>
-  <p class="sub">4-bedroom apartment, mirrored layout · Type D1 · 143 m² (1,540 sq ft). Pick a room to see what changes.</p>
+  <p class="sub">4-bedroom apartment, mirrored layout · Type D1 · 143 m² (1,540 sq ft). Click a room to see its photos and notes below.</p>
  </div>
  <span class="badge" id="mode">Loading…</span>
 </header>
@@ -125,7 +126,6 @@ dialog button{position:fixed;top:12px;right:12px}
    <span><i style="background:rgba(208,122,26,.5)"></i>In progress</span>
    <span><i style="background:rgba(47,93,58,.4)"></i>Done</span>
   </div>
-  <div class="list" id="list"></div>
  </section>
 
  <section class="card" id="panel" aria-live="polite"></section>
@@ -183,15 +183,12 @@ function drawPlan(){
   const sub=n?`<text class="n" x="${cx}" y="${cy+(words.length-1)*7+12}">${n} set${n>1?'s':''}</text>`:'';
   return `<g class="rm${sel===o.id?' sel':''}" data-id="${o.id}"${d&&d.status!=='none'?` data-s="${d.status}"`:''} tabindex="0" role="button" aria-label="${esc(o.n)}${d?', '+ST[d.status]:''}"><rect x="${x}" y="${y1}" width="${w}" height="${h}" rx="2"/>${t}${sub}</g>`;
  }).join('')+`<g aria-hidden="true"><text x="${M(170)}" y="172" style="font:600 11px Inter;fill:var(--mute)" text-anchor="middle">Entry</text></g>`;
- $('#list').innerHTML=ROOMS.map(o=>{const s=data[o.id]?.status||'none';
-  return `<button class="chip" type="button" data-id="${o.id}" aria-pressed="${sel===o.id}"><span class="d ${s}"></span>${esc(o.n)}</button>`}).join('');
 }
 function go(id){ if(!ROOMS.some(r=>r.id===id))id=null; sel=id;
  drawPlan();renderPanel(); }
 svg.addEventListener('click',e=>{const g=e.target.closest('.rm');if(g)setHash(g.dataset.id)});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('.rm');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setHash(g.dataset.id)}});
-$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)setHash(b.dataset.id)});
-function setHash(id){ if(location.hash==='#'+id)go(id); else location.hash=id; if(innerWidth<=900)$('#panel').scrollIntoView({behavior:'smooth',block:'start'}); }
+function setHash(id){ if(location.hash==='#'+id)go(id); else location.hash=id; $('#panel').scrollIntoView({behavior:'smooth',block:'start'}); }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
 /* ---------- panel ---------- */
@@ -200,7 +197,7 @@ function overview(){
  const c={planned:0,progress:0,done:0};ROOMS.forEach(o=>{const s=data[o.id]?.status;if(c[s]!=null)c[s]++});
  const todo=ROOMS.filter(o=>data[o.id]&&data[o.id].status!=='none');
  P.innerHTML=`<h2>Project overview</h2>
- <p class="muted" style="margin:6px 0 14px">Select a room on the plan to see its before and after photos and the work notes.${canEdit?' As an editor you can upload photos and write notes; everyone else sees a read-only view.':''}</p>
+ <p class="muted" style="margin:6px 0 14px">Click a room on the plan above to see its before and after photos and the work notes.${canEdit?' As an editor you can upload photos and write notes; everyone else sees a read-only view.':''}</p>
  <div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr))">
   ${['planned','progress','done'].map(k=>`<div class="card" style="padding:12px;border-radius:16px"><div style="font-size:32px;font-weight:700;line-height:1">${c[k]}</div><div class="muted"><span class="d ${k}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px"></span>${ST[k]}</div></div>`).join('')}
  </div>
@@ -225,9 +222,8 @@ function renderPanel(){
  P.innerHTML=`<div class="ph"><div><h2>${esc(o.n)}</h2>
    ${canEdit?`<label class="muted" style="display:flex;align-items:center;gap:8px;margin-top:8px">Status <select id="st">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${d.status===k?' selected':''}>${v}</option>`).join('')}</select></label>`
    :`<span class="status" style="margin-top:8px"><span class="d ${d.status}" style="width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--line)"></span>${ST[d.status]}</span>`}</div>
-   <button class="ghost" type="button" data-go="">All rooms</button></div>
-  <div class="sh" style="margin-top:4px"><h3 style="margin:0;flex:1">Before &amp; after <span class="muted">(${d.sets.length} set${d.sets.length===1?'':'s'})</span></h3>${canEdit?'<button class="pri" type="button" data-addset>Add a set</button>':''}</div>
-  <div class="sets">${d.sets.length?d.sets.map((s,i)=>setHTML(s,i,d.sets.length,o.n)).join(''):`<p class="muted" style="margin:0">${canEdit?'Add a set for each view of this room: one before photo and one after photo or reference.':'No photos yet.'}</p>`}</div>
+   <div class="row"><button class="ghost" type="button" data-top>Back to plan</button><button class="ghost" type="button" data-go="">Overview</button></div></div>
+  <div class="meta">
   <div class="sec"><h3>What needs to be done</h3>
    ${d.tasks.length||canEdit?`<ul class="tasks">${d.tasks.map((t,j)=>`<li class="${t.done?'ok':''}">${canEdit?`<input type="checkbox" data-tk="${j}"${t.done?' checked':''} aria-label="Done">`:`<span aria-hidden="true" style="flex:none">${t.done?'✓':'•'}</span>`}<span>${esc(t.t)}</span>${canEdit?`<button class="x" type="button" data-rmtk="${j}" aria-label="Delete task">Delete</button>`:''}</li>`).join('')}</ul>`:''}
    ${canEdit?`<form class="add" id="addf"><input type="text" id="newt" placeholder="Add a task, e.g. replace floor tiles with oak" aria-label="New task"><button class="pri" type="submit">Add</button></form>`:(!d.tasks.length?'<p class="muted">No tasks listed.</p>':'')}
@@ -235,6 +231,9 @@ function renderPanel(){
   <div class="sec"><h3>Notes for the designer</h3>
    ${canEdit?`<textarea id="nt" placeholder="Materials, colours, measurements, things to keep…">${esc(d.notes)}</textarea>`:d.notes?`<p class="notes">${esc(d.notes)}</p>`:'<p class="muted">No notes yet.</p>'}
   </div>
+  </div>
+  <div class="sh" style="margin-top:24px"><h3 style="margin:0;flex:1">Before &amp; after <span class="muted">(${d.sets.length} set${d.sets.length===1?'':'s'})</span></h3>${canEdit?'<button class="pri" type="button" data-addset>Add a set</button>':''}</div>
+  <div class="sets">${d.sets.length?d.sets.map((s,i)=>setHTML(s,i,d.sets.length,o.n)).join(''):`<p class="muted" style="margin:0">${canEdit?'Add a set for each view of this room: one before photo and one after photo or reference.':'No photos yet.'}</p>`}</div>
   <div id="msg"></div>`;
 }
 function msg(t,err){const m=$('#msg');if(m){m.textContent=t;m.className=err?'err':''}}
@@ -261,6 +260,7 @@ function twice(t,label){ if(t.dataset.sure)return true; t.dataset.sure=1;const w
 P.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.go!=null){if(t.dataset.go)setHash(t.dataset.go);else{history.replaceState(null,'',location.pathname+location.search);go(null)}return}
+ if(t.hasAttribute('data-top')){scrollTo({top:0,behavior:'smooth'});return}
  if(t.dataset.split){split[t.dataset.split]=!split[t.dataset.split];renderPanel();return}
  if(t.dataset.zoom){const s=findSet(data[sel],t.dataset.set),k=t.dataset.zoom;if(!s?.[k])return;
   $('#lbi').src=url(s[k]);$('#lbi').alt=k+' photo';$('#lbc').textContent=(k==='before'?'Before':'After')+(s.title?' · '+s.title:'');$('#lb').showModal();return}
